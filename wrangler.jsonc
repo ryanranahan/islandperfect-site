@@ -1,6 +1,7 @@
 {
   "name": "islandperfect",
   "compatibility_date": "2026-11-01",
+  "previews": {},
   "assets": {
     "directory": "./public",
     "html_handling": "auto-trailing-slash"
