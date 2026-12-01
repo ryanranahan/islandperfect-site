@@ -1,7 +1,7 @@
 /* Set this to the address that should receive requests (a form service or the
    agency's own handler). While it is empty, the form runs in preview mode and
    tells the visitor plainly that nothing was sent. */
-var FORM_ENDPOINT = "";
+var FORM_ENDPOINT = "https://formsubmit.co/ajax/cheryl@myfavoritemouse.com";
 
 var $ = function (id) { return document.getElementById(id); };
 var reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -105,10 +105,16 @@ if ($("req")) {
     var rows = collect();
     if (!FORM_ENDPOINT) { showResult(rows, false, by); return; }
     var body = {}; rows.forEach(function (r) { body[r[0]] = r[1]; });
-    fetch(FORM_ENDPOINT, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })
-      .then(function (r) { if (!r.ok) throw new Error(); showResult(rows, true, by); })
+    body._subject = "Island Perfect request: " + (body.Trip || "Trip") + " for " + (body.Name || "a visitor");
+    body._template = "table";
+    if (body.Email) body._replyto = body.Email;
+    var btn = document.querySelector('#req button[type="submit"]'); if (btn) { btn.disabled = true; btn.textContent = "Sending..."; }
+    var done = function () { if (btn) { btn.disabled = false; btn.textContent = "Request information"; } };
+    fetch(FORM_ENDPOINT, { method: "POST", headers: { "Content-Type": "application/json", "Accept": "application/json" }, body: JSON.stringify(body) })
+      .then(function (r) { if (!r.ok) throw new Error(); return r.json(); })
+      .then(function (j) { if (j && String(j.success) === "false") throw new Error(); done(); showResult(rows, true, by); })
       .catch(function () {
-        showResult(rows, false, by);
+        done(); showResult(rows, false, by);
         $("res-title").textContent = "Your request could not be sent";
         $("res-notice").textContent = "Something went wrong on our side. Call (732) 613-8444, or copy the request below and try again in a few minutes.";
       });
